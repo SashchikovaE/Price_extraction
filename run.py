@@ -13,7 +13,7 @@ from src.pipeline import PriceExtractionPipeline
 from src.transformer_extractor import TransformerPriceExtractor
 
 # "catboost" | "transformer" | "ensemble"
-MODEL = "transformer"
+MODEL = "ensemble"
 
 DATA_DIR = "data"
 OUTPUT_PATH = "answer.csv"

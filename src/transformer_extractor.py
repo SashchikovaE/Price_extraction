@@ -38,7 +38,6 @@ class CandidatePairDataset(Dataset):
             "labels": torch.tensor(label, dtype=torch.long),
         }
 
-
 class TransformerPriceExtractor(BasePriceExtractor):
     """Fine-tuned rubert-tiny2 классификатор кандидатов."""
 
@@ -115,7 +114,6 @@ class TransformerPriceExtractor(BasePriceExtractor):
             optimizer, num_warmup_steps=max(1, total_steps // 10), num_training_steps=total_steps
         )
 
-        # scale_pos_weight для дисбаланса классов
         scale_pos_weight = neg / max(1, pos)
         class_weights = torch.tensor([1.0, scale_pos_weight], dtype=torch.float, device=self.device)
         loss_fn = torch.nn.CrossEntropyLoss(weight=class_weights)

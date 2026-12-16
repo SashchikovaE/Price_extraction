@@ -34,11 +34,11 @@ class ErrorAnalyzer:
         if not has_gold and not has_pred:
             return None
         if not has_gold and has_pred:
-            return "false_positive"  # Эталон NONE, но вернули цену
+            return "false_positive"
         if has_gold and not has_pred:
-            return "false_negative"  # Цена есть, но вернули NONE
+            return "false_negative"
         if gold != pred:
-            return "wrong_span"      # Цена есть с обеих сторон, но текст не совпал
+            return "wrong_span"
         return None
 
     def collect_errors(

@@ -29,11 +29,9 @@ class CandidateSpan:
     cand_idx_in_chat: int
     total_cands_in_chat: int
 
-
 class PriceCandidateGenerator:
     """Генерирует осмысленные ценовые спаны из реплик покупателя и режет явный шум."""
 
-    # Числа с пробелами/точками/запятыми как разделителями разрядов или дробей + возможный суффикс
     CANDIDATE_RE = re.compile(
         r"(?<![A-Za-zА-Яа-яЁё0-9_])"
         r"(?:"
@@ -94,14 +92,11 @@ class PriceCandidateGenerator:
         elif re.search(r"(тыс|тысяч|т\.?\s*р|\bt\b|\bк\b|\bk\b)", s):
             mult = 1_000.0
 
-        # Убираем текстовые суффиксы, оставляя числа и разделители
         num_part = re.sub(r"[а-яёa-z₽.\s]+$", "", s)
         num_part = num_part.replace("\u00a0", " ").strip()
 
-        # Формат вида 5.800.000 или 1.200 (точки как разделители тысяч)
         if re.fullmatch(r"\d{1,3}(?:\.\d{3})+", num_part):
             val = float(num_part.replace(".", ""))
-        # Формат вида 2 000 000 или 97 000 (пробелы как разделители тысяч)
         elif re.fullmatch(r"\d{1,3}(?: \d{3})+(?:,\d+)?", num_part):
             val = float(num_part.replace(" ", "").replace(",", "."))
         else:
@@ -111,7 +106,6 @@ class PriceCandidateGenerator:
             except ValueError:
                 val = 0.0
 
-        # Если написано "1.2" или "5.8" с "млн" — умножаем на scale
         return val * mult
 
     def generate_for_record(self, record: DialogueRecord) -> List[CandidateSpan]:
@@ -132,19 +126,16 @@ class PriceCandidateGenerator:
                 left_ctx = text[max(0, start - 35) : start]
                 right_ctx = text[end : min(len(text), end + 25)]
 
-                # Пропускаем части дат вроде 08.08.26
                 around_slice = text[max(0, start - 6) : min(len(text), end + 6)]
                 if self.DATE_AROUND_RE.search(around_slice) and not self.SCALE_OR_CURRENCY_RE.search(span):
                     continue
 
-                # Отсекаем явные единицы измерения / штуки / возраст / объём без валюты внутри спана
                 has_scale = bool(self.SCALE_OR_CURRENCY_RE.search(span))
                 if not has_scale and self.NON_PRICE_UNIT_AFTER_RE.match(right_ctx):
                     continue
                 if not has_scale and self.NON_PRICE_WORD_BEFORE_RE.search(left_ctx):
                     continue
 
-                # Проверяем, является ли кандидат правой частью диапазона вида "5,8-6" или "1.150-1.200"
                 is_range_right = False
                 if start >= 1 and text[start - 1] in ("-", "–", "—"):
                     left_before_dash = text[max(0, start - 15) : start - 1].strip()
@@ -264,7 +255,6 @@ class CatBoostPriceExtractor(BasePriceExtractor):
                 continue
             feats = self._build_features_for_record(rec, cands)
             for c, f in zip(cands, feats):
-                # Точное совпадение спана с эталоном (либо после лёгкой очистки края)
                 cleaned = self.postprocessor.clean_span(c.span)
                 is_pos = int(gold != "NONE" and (c.span == gold or cleaned == gold))
                 train_rows.append(f)
@@ -290,8 +280,6 @@ class CatBoostPriceExtractor(BasePriceExtractor):
             verbose=0,
         )
         self.model.fit(X_train, y_train, cat_features=cat_indices)
-
-        # Базовый порог по умолчанию (уточняется на валидации через tune_thresholds)
         self.vertical_thresholds = {}
         return self
 
@@ -386,7 +374,6 @@ class CatBoostPriceExtractor(BasePriceExtractor):
         if not qualified:
             return "NONE"
 
-        # Выбираем кандидата с максимальной вероятностью модели; при близких вероятностях — более весомую сумму
         best_span, _, _ = max(
             qualified,
             key=lambda item: (round(item[1], 4), item[2]),
